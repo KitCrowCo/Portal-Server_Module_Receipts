@@ -1,0 +1,91 @@
+{
+ "name": "Fill in a receipt (from its read text)",
+ "group": "receipts",
+ "read_only": true,
+ "objective": "A text model turns the text that text recognition read off a receipt into its parts as one JSON object (shop, date, total, tax, items, category), for the Receipts module to fill in a receipt a person then checks.",
+ "roles": {
+  "writer": {
+   "needs": [
+    "chat"
+   ],
+   "about": "a text model; it sorts the read text into the receipt's parts"
+  }
+ },
+ "params": {
+  "text": {
+   "label": "The text read off the receipt",
+   "type": "long"
+  },
+  "note": {
+   "label": "The note taken with the pictures",
+   "type": "long",
+   "default": ""
+  },
+  "categories": {
+   "label": "Categories to choose from",
+   "default": "Other"
+  },
+  "currency": {
+   "label": "Currency when none is printed",
+   "default": "USD"
+  },
+  "instructions": {
+   "label": "Further instructions",
+   "type": "long",
+   "default": ""
+  },
+  "think": {
+   "label": "Thinking",
+   "type": "boolean",
+   "default": false
+  }
+ },
+ "steps": [
+  {
+   "id": "ask",
+   "type": "shape",
+   "needs": [
+    "text",
+    "note",
+    "categories",
+    "currency",
+    "instructions"
+   ],
+   "gives": [
+    "question"
+   ],
+   "config": {
+    "set": {
+     "question": "This is the text that text recognition read off one shop receipt (it may have misread letters and numbers, and lines may be out of order):\n\n{text}\n\nAnswer with one JSON object and nothing else:\n{\"merchant\": \"the shop's name\", \"date\": \"YYYY-MM-DD, or empty\", \"time\": \"HH:MM, or empty\", \"total\": number or null, \"subtotal\": number or null, \"tax\": number or null, \"tip\": number or null, \"currency\": \"three-letter code\", \"payment\": \"how it was paid as printed (cash, card ending 1234, ...), or empty\", \"category\": \"one of: {categories}\", \"items\": [{\"name\": \"\", \"qty\": number or null, \"price\": number or null}], \"unsure\": \"what may be misread or wrong, or empty\"}\n\nRules: numbers without currency signs; the total is the amount paid (after tax and discounts); a field that is not in the text is empty or null, never guessed. When no currency is printed, use {currency}.\n\nNote from the person who took the pictures (may name the shop, what it was for, or a correction): {note}\n\n{instructions}"
+    }
+   }
+  },
+  {
+   "id": "fill",
+   "type": "capability",
+   "needs": [
+    "question",
+    "think"
+   ],
+   "gives": [
+    "answer"
+   ],
+   "config": {
+    "role": "writer",
+    "capability": "chat",
+    "body": {
+     "messages": [
+      {
+       "role": "user",
+       "content": "{question}"
+      }
+     ],
+     "think": "{think}"
+    },
+    "give": {
+     "answer": "text"
+    }
+   }
+  }
+ ]
+}

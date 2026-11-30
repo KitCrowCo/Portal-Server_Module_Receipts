@@ -1,0 +1,92 @@
+{
+ "name": "Read a receipt (from its pictures)",
+ "group": "receipts",
+ "read_only": true,
+ "objective": "A model that can see reads the pictures of one receipt and answers its parts as one JSON object (shop, date, total, tax, items, category, every printed line), for the Receipts module to fill in a receipt a person then checks.",
+ "roles": {
+  "eyes": {
+   "needs": [
+    "vision"
+   ],
+   "about": "a model that can see; it reads the receipt"
+  }
+ },
+ "params": {
+  "images": {
+   "label": "The receipt's pictures (base64 JPEG, in page order)",
+   "type": "list"
+  },
+  "note": {
+   "label": "The note taken with the pictures",
+   "type": "long",
+   "default": ""
+  },
+  "categories": {
+   "label": "Categories to choose from",
+   "default": "Other"
+  },
+  "currency": {
+   "label": "Currency when none is printed",
+   "default": "USD"
+  },
+  "instructions": {
+   "label": "Further instructions",
+   "type": "long",
+   "default": ""
+  },
+  "think": {
+   "label": "Thinking",
+   "type": "boolean",
+   "default": false
+  }
+ },
+ "steps": [
+  {
+   "id": "ask",
+   "type": "shape",
+   "needs": [
+    "note",
+    "categories",
+    "currency",
+    "instructions"
+   ],
+   "gives": [
+    "question"
+   ],
+   "config": {
+    "set": {
+     "question": "These pictures are the pages of one shop receipt, in order. Read everything printed on it, then answer with one JSON object and nothing else:\n{\"merchant\": \"the shop's name\", \"date\": \"YYYY-MM-DD, or empty\", \"time\": \"HH:MM, or empty\", \"total\": number or null, \"subtotal\": number or null, \"tax\": number or null, \"tip\": number or null, \"currency\": \"three-letter code\", \"payment\": \"how it was paid as printed (cash, card ending 1234, ...), or empty\", \"category\": \"one of: {categories}\", \"items\": [{\"name\": \"\", \"qty\": number or null, \"price\": number or null}], \"text\": \"every line of the receipt as printed, top to bottom, one line per line\", \"unsure\": \"what could not be read or may be wrong, or empty\"}\n\nRules: numbers without currency signs; the total is the amount paid (after tax and discounts); a field that is not on the receipt is empty or null, never guessed. When no currency is printed, use {currency}.\n\nNote from the person who took the pictures (may name the shop, what it was for, or a correction): {note}\n\n{instructions}"
+    }
+   }
+  },
+  {
+   "id": "read",
+   "type": "capability",
+   "needs": [
+    "images",
+    "question",
+    "think"
+   ],
+   "gives": [
+    "answer"
+   ],
+   "config": {
+    "role": "eyes",
+    "capability": "chat",
+    "body": {
+     "messages": [
+      {
+       "role": "user",
+       "content": "{question}",
+       "images": "{images}"
+      }
+     ],
+     "think": "{think}"
+    },
+    "give": {
+     "answer": "text"
+    }
+   }
+  }
+ ]
+}
